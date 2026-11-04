@@ -24,47 +24,67 @@ Now building .NET backends end to end: API design, data consistency, background 
 
 ## 🧭 How I build things
 
-A request, from the browser to the database and back. This is the shape I aim for in every full-stack feature I ship.
+Not a specific repo. This is the architecture I reach for in any backend or full-stack project: a modular monolith where every module is layered with Clean Architecture and talks to the others only through events or ports.
 
-```mermaid
-flowchart LR
-    subgraph Client["Client"]
-        UI["React / Next.js<br/>SSR · forms · validation"]
-    end
-
-    subgraph API["ASP.NET Core API"]
-        EP["Endpoints<br/>routing · model binding · auth"]
-        APP["Application<br/>use cases · validation · ports"]
-        DOM["Domain<br/>entities · rules · invariants"]
-        INF["Infrastructure<br/>EF Core · adapters"]
-        EP --> APP --> DOM
-        APP --> INF
-    end
-
-    subgraph Data["Data & messaging"]
-        PG[("PostgreSQL")]
-        CACHE[("Redis")]
-        MQ[("Message broker")]
-    end
-
-    subgraph Workers["Background workers"]
-        BG["Hosted services<br/>expire · publish · consume"]
-    end
-
-    UI -- "HTTP / JSON" --> EP
-    INF --> PG
-    INF -. "cache-aside" .-> CACHE
-    INF -- "outbox" --> MQ
-    MQ --> BG
-    BG --> PG
+```text
+Application/
+│
+│  ASP.NET Core · Modular Monolith · Clean Architecture · DDD · CQRS
+│
+├── 🖥️ Client
+│   ├── Next.js + TypeScript      → SSR / CSR per page, App Router
+│   ├── Feature folders           → UI, hooks and API calls kept together
+│   ├── React Hook Form + Zod     → Schemas shared between forms and API contracts
+│   └── Typed API client          → DTOs mirror the backend, no hand-written fetches
+│
+├── 🌐 API Layer
+│   ├── Minimal API Endpoints     → Thin, no business logic
+│   ├── Middleware                → Exception handling → ProblemDetails
+│   ├── Request Validation        → FluentValidation before the handler runs
+│   ├── Authentication            → JWT, policies, claims
+│   └── Dependency Injection      → Each module registers itself
+│
+├── 📦 Business Modules
+│   │
+│   └── {Module}                  → One per business capability, never references another module
+│       ├── Domain                → Aggregates, Value Objects, Domain Events, invariants
+│       ├── Application           → Commands, Queries, Handlers, DTOs, Ports
+│       ├── Infrastructure        → EF Core, own schema + DbContext, Repositories, Outbox
+│       └── Endpoints             → Module's HTTP surface, mapped in the API layer
+│
+├── 🧩 Shared Building Blocks
+│   ├── Kernel                    → Base Entity, Result<T>, Error, IDomainEvent
+│   ├── Application               → ICommand, IQuery, pipeline behaviors (validation, logging, transaction)
+│   └── Infrastructure            → Messaging, caching, background worker base
+│
+├── ⚙️ Infrastructure & Integration
+│   ├── PostgreSQL                → Primary store, one schema per module
+│   ├── EF Core                   → Migrations, change tracking, optimistic concurrency tokens
+│   ├── Redis                     → Cache-aside for read-heavy queries, TTL + invalidation
+│   ├── RabbitMQ                  → Asynchronous integration events between modules
+│   ├── Outbox Pattern            → Events saved in the same transaction as the data
+│   ├── Inbox Pattern             → Idempotent consumers, duplicates ignored
+│   └── BackgroundService         → Publishers, consumers, time-based domain actions
+│
+├── 🧪 Testing
+│   ├── {Module}.UnitTests        → Domain rules and handlers, no I/O
+│   └── {Module}.IntegrationTests → WebApplicationFactory + Testcontainers, real PostgreSQL
+│
+└── 🐳 Delivery
+    ├── Docker                    → Multi-stage build for the API
+    ├── Docker Compose            → PostgreSQL, Redis, RabbitMQ for local development
+    └── GitHub Actions            → Build, test, image on every push
 ```
 
-**Principles I care about**
+**The rules behind it**
 
+- Dependencies point inward only: Endpoints → Application → Domain. Infrastructure plugs in from the outside.
 - Domain rules live in the domain, not in controllers or SQL.
-- Concurrency is handled explicitly: optimistic tokens, 409 on conflict, compensation instead of shared transactions.
-- Anything that can fail later runs in a background worker with its own scope and structured logs.
-- Integration tests run against a real database, not a mock.
+- Reads and writes are separate paths. Queries project straight to DTOs, commands go through the aggregate.
+- Concurrency is explicit: optimistic tokens, 409 on conflict, compensation instead of shared transactions.
+- Anything that can fail later leaves the request and goes through the outbox to a worker with its own scope.
+- Integration tests hit a real database in a container, not a mock.
+
 
 ## 🚀 Featured project — ReserveFlow
 
