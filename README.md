@@ -1,6 +1,6 @@
 <div align="center">
 
-# Onur Gökçekoca
+# Onur Gökcekoca
 
 **Full-Stack Developer · React / Next.js · Node.js · .NET**
 
