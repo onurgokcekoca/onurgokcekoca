@@ -51,10 +51,9 @@ The same habits in both stacks:
 | **Backend**        | Node.js · Express · TypeScript · C# · ASP.NET Core · REST                     |
 | **Data**           | PostgreSQL · Prisma · EF Core · Redis · Elasticsearch                         |
 | **Messaging**      | BullMQ · Redis Streams · Redis Pub/Sub · RabbitMQ · Outbox pattern            |
-| **Frontend**       | React · Next.js · Angular · Tailwind CSS · React Hook Form · Zod              |
+| **Frontend**       | React · Next.js · Tailwind CSS · React Hook Form · Zod                        |
 | **Architecture**   | Modular Monolith · Clean Architecture · DDD · CQRS                            |
 | **Infrastructure** | Docker · Docker Compose · GitHub Actions                                      |
-| **Quality**        | xUnit · Testcontainers · node:test · Postman · Functional & cross-browser QA  |
 
 ## Experience
 
